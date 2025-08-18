@@ -1238,10 +1238,13 @@ func main() {
 ```
 
 **输出:**
-```json
-压缩JSON: {"id":123,"name":"张三","email":"zhangsan@example.com","is_active":true,"height":175.5,"tags":["开发者","Go语言"]}
 
+压缩JSON:
+```json
+{"id":123,"name":"张三","email":"zhangsan@example.com","is_active":true,"height":175.5,"tags":["开发者","Go语言"]}
+```
 美化JSON:
+```json
 {
   "id": 123,
   "name": "张三", 
