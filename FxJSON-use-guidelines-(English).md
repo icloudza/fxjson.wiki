@@ -1,20 +1,43 @@
-<a name="english"></a>
-# 🚀 FxJSON Complete Guide (English) | [中文 Chinese](https://github.com/icloudza/fxjson/wiki/FxJSON-%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97%EF%BC%88%E4%B8%AD%E6%96%87%EF%BC%89)
+# FxJSON Wiki - Complete Documentation
 
 ## Table of Contents
-- [What is FxJSON?](#what-is-fxjson)
-- [Getting Started](#getting-started)
-- [Core Concepts](#core-concepts)
-- [Basic Operations](#basic-operations)
-- [Advanced Features](#advanced-features)
-- [Performance Optimization](#performance-optimization)
-- [Real-world Examples](#real-world-examples)
-- [Troubleshooting](#troubleshooting)
-- [Best Practices](#best-practices)
 
-## What is FxJSON?
+1. [Introduction](#introduction)
+2. [Installation & Setup](#installation--setup)
+3. [Core Concepts](#core-concepts)
+4. [Performance Optimization](#performance-optimization)
+5. [Advanced Features](#advanced-features)
+6. [Best Practices](#best-practices)
+7. [Error Handling](#error-handling)
+8. [Troubleshooting](#troubleshooting)
+9. [Migration Guide](#migration-guide)
+10. [API Reference](#api-reference)
 
-FxJSON is a high-performance JSON parsing library for Go. Think of it as a turbo-charged version of the standard JSON library - it's designed to be fast, memory-efficient, and easy to use.
+## Introduction
+
+FxJSON is a high-performance JSON parsing library for Go that focuses on speed, memory efficiency, and ease of use. It provides significant performance improvements over the standard library while maintaining memory safety and offering a rich set of features.
+
+### Key Features
+
+- **🔥 High Performance**: 20x-67x faster traversal operations
+- **⚡ Memory Efficient**: Zero-allocation core operations
+- **🛡️ Memory Safety**: Complete boundary checking
+- **🎯 Easy to Use**: Intuitive chainable API
+- **🌐 Unicode Support**: Perfect support for Chinese, emoji, and Unicode characters
+- **🧩 Nested JSON Expansion**: Automatic recognition and expansion of nested JSON strings
+- **🔍 Advanced Querying**: SQL-style conditional queries and filtering
+- **📊 Data Aggregation**: Built-in statistical and aggregation functions
+- **💾 Smart Caching**: High-performance caching with LRU eviction
+- **🔧 Debug Tools**: Enhanced debugging and analysis features
+
+### Performance Comparison
+
+| Operation | FxJSON | Standard Library | Performance Gain | Memory Advantage |
+|-----------|--------|------------------|------------------|------------------|
+| ForEach Traversal | 104.7 ns | 2115 ns | **20.2x** | Zero allocations vs 57 allocs |
+| Array Traversal | 30.27 ns | 2044 ns | **67.5x** | Zero allocations vs 57 allocs |
+| Deep Traversal | 1363 ns | 2787 ns | **2.0x** | 29 allocs vs 83 allocs |
+| Complex Traversal | 1269 ns | 3280 ns | **2.6x** | Zero allocations vs 104 allocs |
 
 ### Why FxJSON?
 
@@ -1237,4 +1260,544 @@ array.ArrayForEach(func(i int, item fxjson.Node) bool {
     // Process
     return true
 })
+```
+
+## JSON Serialization - Struct to JSON
+
+FxJSON provides powerful serialization capabilities to efficiently convert Go structs, slices, maps, and other data types to JSON.
+
+### 1. Basic Serialization
+
+```go
+package main
+
+import (
+    "fmt"
+    "github.com/icloudza/fxjson"
+)
+
+// Define user struct
+type User struct {
+    ID       int      `json:"id"`
+    Name     string   `json:"name"`
+    Email    string   `json:"email,omitempty"`
+    IsActive bool     `json:"is_active"`
+    Height   float64  `json:"height"`
+    Tags     []string `json:"tags,omitempty"`
+}
+
+func main() {
+    user := User{
+        ID:       123,
+        Name:     "John Doe",
+        Email:    "john@example.com",
+        IsActive: true,
+        Height:   175.5,
+        Tags:     []string{"developer", "golang"},
+    }
+    
+    // Basic serialization
+    jsonBytes, err := fxjson.Marshal(user)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("Compact JSON:", string(jsonBytes))
+    
+    // Pretty print serialization (with indentation)
+    prettyJSON, err := fxjson.MarshalIndent(user, "", "  ")
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("Pretty JSON:\n", string(prettyJSON))
+    
+    // Direct serialization to string
+    jsonStr, err := fxjson.MarshalToString(user)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("JSON string:", jsonStr)
+}
+```
+
+**Output:**
+```json
+Compact JSON: {"id":123,"name":"John Doe","email":"john@example.com","is_active":true,"height":175.5,"tags":["developer","golang"]}
+
+Pretty JSON:
+{
+  "id": 123,
+  "name": "John Doe", 
+  "email": "john@example.com",
+  "is_active": true,
+  "height": 175.5,
+  "tags": [
+    "developer",
+    "golang"
+  ]
+}
+```
+
+### 2. Serialization Options Configuration
+
+```go
+// Custom serialization options
+opts := fxjson.SerializeOptions{
+    Indent:          "    ",  // 4-space indentation
+    EscapeHTML:      true,    // Escape HTML characters
+    SortKeys:        true,    // Sort keys
+    OmitEmpty:       true,    // Omit empty values
+    FloatPrecision:  2,       // Float precision to 2 decimal places
+    UseNumberString: false,   // Don't use string for large numbers
+}
+
+// Serialize with custom options
+customJSON, err := fxjson.MarshalWithOptions(user, opts)
+if err != nil {
+    panic(err)
+}
+
+// Preset options
+// Default options (compact)
+defaultJSON, _ := fxjson.MarshalWithOptions(user, fxjson.DefaultSerializeOptions)
+
+// Pretty options (formatted)
+prettyJSON, _ := fxjson.MarshalWithOptions(user, fxjson.PrettySerializeOptions)
+```
+
+### 3. High-Performance Serialization
+
+```go
+// Ultra-fast serialization (zero allocation, no error handling)
+fastJSON := fxjson.FastMarshal(user)
+fmt.Println("Fast serialization:", string(fastJSON))
+
+// Struct-specific fast serialization
+structJSON, err := fxjson.MarshalStruct(user)
+if err != nil {
+    panic(err)
+}
+
+// Ultra-fast struct serialization (no error checking)
+fastStructJSON := fxjson.MarshalStructFast(user)
+```
+
+### 4. Complex Struct Serialization
+
+```go
+// Complex nested structure
+type Company struct {
+    ID          int64     `json:"id"`
+    Name        string    `json:"name"`
+    Employees   []User    `json:"employees"`
+    Founded     time.Time `json:"founded"`
+    IsPublic    bool      `json:"is_public"`
+    Revenue     float64   `json:"revenue,omitempty"`
+    Departments []string  `json:"departments,omitempty"`
+    Metadata    map[string]interface{} `json:"metadata,omitempty"`
+}
+
+type User struct {
+    ID       int      `json:"id"`
+    Name     string   `json:"name"`
+    Email    string   `json:"email,omitempty"`
+    IsActive bool     `json:"is_active"`
+    Address  *Address `json:"address,omitempty"`
+    Tags     []string `json:"tags,omitempty"`
+}
+
+type Address struct {
+    Street  string `json:"street"`
+    City    string `json:"city"`
+    Country string `json:"country"`
+    ZipCode string `json:"zip_code,omitempty"`
+}
+
+func main() {
+    company := Company{
+        ID:   1001,
+        Name: "Tech Corp",
+        Employees: []User{
+            {
+                ID:       1,
+                Name:     "John Doe",
+                Email:    "john@company.com",
+                IsActive: true,
+                Address: &Address{
+                    Street:  "123 Main St",
+                    City:    "New York",
+                    Country: "USA",
+                    ZipCode: "10001",
+                },
+                Tags: []string{"backend", "go-expert"},
+            },
+            {
+                ID:       2,
+                Name:     "Jane Smith",
+                Email:    "jane@company.com",
+                IsActive: true,
+                Tags:     []string{"frontend", "react-expert"},
+            },
+        },
+        Founded:  time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+        IsPublic: false,
+        Revenue:  5000000.50,
+        Departments: []string{"Engineering", "Marketing", "HR"},
+        Metadata: map[string]interface{}{
+            "industry": "Software",
+            "size":     "Medium",
+            "locations": []string{"New York", "San Francisco", "Austin"},
+        },
+    }
+    
+    // Serialize complex structure
+    companyJSON, err := fxjson.MarshalIndent(company, "", "  ")
+    if err != nil {
+        panic(err)
+    }
+    
+    fmt.Println("Company JSON:")
+    fmt.Println(string(companyJSON))
+}
+```
+
+### 5. Batch Serialization
+
+```go
+// Batch serialize multiple objects
+users := []User{
+    {ID: 1, Name: "John", Email: "john@example.com"},
+    {ID: 2, Name: "Jane", Email: "jane@example.com"},
+    {ID: 3, Name: "Bob", Email: "bob@example.com"},
+}
+
+// Method 1: Direct slice serialization
+usersJSON, err := fxjson.Marshal(users)
+if err != nil {
+    panic(err)
+}
+
+// Method 2: Batch serialize to multiple JSON byte arrays
+jsonArrays, err := fxjson.BatchMarshalStructs([]interface{}{
+    users[0], users[1], users[2],
+})
+if err != nil {
+    panic(err)
+}
+
+for i, jsonBytes := range jsonArrays {
+    fmt.Printf("User %d: %s\n", i+1, string(jsonBytes))
+}
+
+// Method 3: Concurrent batch serialization (for large datasets)
+workerCount := 4 // Use 4 worker goroutines
+concurrentJSON, err := fxjson.BatchMarshalStructsConcurrent(
+    []interface{}{users[0], users[1], users[2]}, 
+    workerCount,
+)
+```
+
+### 6. Stream Serialization
+
+```go
+import (
+    "bytes"
+    "github.com/icloudza/fxjson"
+)
+
+// Stream serialize large data
+func streamMarshalExample() {
+    var buffer bytes.Buffer
+    
+    // Create stream marshaler
+    marshaler := fxjson.NewStreamMarshaler(
+        func(data []byte) error {
+            _, err := buffer.Write(data)
+            return err
+        },
+        fxjson.PrettySerializeOptions,
+    )
+    
+    // Start writing array
+    marshaler.StartArray()
+    
+    // Write users one by one
+    users := []User{
+        {ID: 1, Name: "John", Email: "john@example.com"},
+        {ID: 2, Name: "Jane", Email: "jane@example.com"},
+        {ID: 3, Name: "Bob", Email: "bob@example.com"},
+    }
+    
+    for _, user := range users {
+        err := marshaler.WriteValue(user)
+        if err != nil {
+            panic(err)
+        }
+    }
+    
+    // End array
+    marshaler.EndArray()
+    marshaler.Close()
+    
+    fmt.Println("Stream serialization result:")
+    fmt.Println(buffer.String())
+}
+
+// Stream serialize object
+func streamObjectExample() {
+    var buffer bytes.Buffer
+    
+    marshaler := fxjson.NewStreamMarshaler(
+        func(data []byte) error {
+            _, err := buffer.Write(data)
+            return err
+        },
+        fxjson.DefaultSerializeOptions,
+    )
+    
+    // Start writing object
+    marshaler.StartObject()
+    
+    // Write fields one by one
+    marshaler.WriteField("company", "Tech Corp")
+    marshaler.WriteField("employees", users)
+    marshaler.WriteField("founded", time.Now())
+    
+    // End object
+    marshaler.EndObject()
+    marshaler.Close()
+    
+    fmt.Println("Stream object result:")
+    fmt.Println(buffer.String())
+}
+```
+
+### 7. Special Type Serialization
+
+```go
+import "time"
+
+// Time serialization
+now := time.Now()
+
+// Standard time format
+timeJSON := fxjson.MarshalTime(now)
+fmt.Println("Time JSON:", string(timeJSON))
+
+// Unix timestamp
+unixJSON := fxjson.MarshalTimeUnix(now)
+fmt.Println("Unix timestamp:", string(unixJSON))
+
+// Duration
+duration := 5 * time.Minute
+durationJSON := fxjson.MarshalDuration(duration)
+fmt.Println("Duration:", string(durationJSON))
+
+// Binary data (Base64 encoding)
+binaryData := []byte("Hello, World!")
+binaryJSON := fxjson.MarshalBinary(binaryData)
+fmt.Println("Binary data:", string(binaryJSON))
+```
+
+### 8. Serialization Performance Optimization
+
+```go
+// Performance comparison example
+type BenchmarkData struct {
+    ID    int64  `json:"id"`
+    Name  string `json:"name"`
+    Value string `json:"value"`
+}
+
+func performanceComparison() {
+    data := BenchmarkData{
+        ID:    12345,
+        Name:  "Test Data",
+        Value: "This is a test value",
+    }
+    
+    // Standard serialization
+    start := time.Now()
+    for i := 0; i < 10000; i++ {
+        _, _ = fxjson.Marshal(data)
+    }
+    standardTime := time.Since(start)
+    
+    // Fast serialization
+    start = time.Now()
+    for i := 0; i < 10000; i++ {
+        _ = fxjson.FastMarshal(data)
+    }
+    fastTime := time.Since(start)
+    
+    // Struct-specific serialization
+    start = time.Now()
+    for i := 0; i < 10000; i++ {
+        _ = fxjson.MarshalStructFast(data)
+    }
+    structTime := time.Since(start)
+    
+    fmt.Printf("Standard serialization: %v\n", standardTime)
+    fmt.Printf("Fast serialization: %v (%.1fx faster)\n", fastTime, 
+               float64(standardTime)/float64(fastTime))
+    fmt.Printf("Struct serialization: %v (%.1fx faster)\n", structTime,
+               float64(standardTime)/float64(structTime))
+}
+```
+
+### 9. Serialization Options Details
+
+```go
+// Complete serialization options example
+func serializationOptions() {
+    type Product struct {
+        ID          int     `json:"id"`
+        Name        string  `json:"name"`
+        Price       float64 `json:"price"`
+        Description string  `json:"description,omitempty"`
+        HTML        string  `json:"html_content"`
+        Weight      float64 `json:"weight"`
+        Available   bool    `json:"available"`
+    }
+    
+    product := Product{
+        ID:          1,
+        Name:        "Smartphone",
+        Price:       999.99,
+        Description: "", // empty value
+        HTML:        "<p>This is <strong>product</strong> description</p>",
+        Weight:      0.185,
+        Available:   true,
+    }
+    
+    // 1. Compact mode (default)
+    compact, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:     "",    // No indentation
+        EscapeHTML: false, // Don't escape HTML
+        SortKeys:   false, // Don't sort keys
+        OmitEmpty:  false, // Don't omit empty values
+    })
+    fmt.Println("Compact mode:", string(compact))
+    
+    // 2. Pretty mode
+    pretty, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:     "  ",  // 2-space indentation
+        EscapeHTML: false, // Don't escape HTML
+        SortKeys:   true,  // Sort keys
+        OmitEmpty:  true,  // Omit empty values
+    })
+    fmt.Println("Pretty mode:\n", string(pretty))
+    
+    // 3. Safe mode (for web output)
+    safe, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:          "  ",
+        EscapeHTML:      true,  // Escape HTML characters
+        SortKeys:        true,
+        OmitEmpty:       true,
+        FloatPrecision:  2,     // Keep 2 decimal places for floats
+        UseNumberString: false,
+    })
+    fmt.Println("Safe mode:\n", string(safe))
+    
+    // 4. Precise numeric mode
+    precise, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        FloatPrecision:  4,    // 4 decimal places for floats
+        UseNumberString: true, // Use string for large numbers
+    })
+    fmt.Println("Precise mode:", string(precise))
+}
+```
+
+### 10. Error Handling and Debugging
+
+```go
+// Serialization error handling
+func marshalWithErrorHandling() {
+    type ProblematicStruct struct {
+        Channel chan int `json:"channel"` // Cannot serialize
+        Func    func()   `json:"func"`    // Cannot serialize
+        Valid   string   `json:"valid"`
+    }
+    
+    data := ProblematicStruct{
+        Channel: make(chan int),
+        Func:    func() {},
+        Valid:   "This field can be serialized",
+    }
+    
+    // Try serialization
+    result, err := fxjson.Marshal(data)
+    if err != nil {
+        fmt.Printf("Serialization error: %v\n", err)
+        
+        // Use FastMarshal as fallback (ignores errors)
+        safeResult := fxjson.FastMarshal(struct {
+            Valid string `json:"valid"`
+        }{
+            Valid: data.Valid,
+        })
+        fmt.Printf("Safe serialization result: %s\n", string(safeResult))
+    } else {
+        fmt.Printf("Serialization successful: %s\n", string(result))
+    }
+}
+
+// Debug serialization process
+func debugMarshaling() {
+    user := User{
+        ID:   123,
+        Name: "Debug User",
+    }
+    
+    // Enable debug mode
+    fxjson.EnableDebugMode()
+    defer fxjson.DisableDebugMode()
+    
+    // Serialize and observe debug info
+    result, err := fxjson.Marshal(user)
+    if err != nil {
+        panic(err)
+    }
+    
+    fmt.Printf("Debug serialization result: %s\n", string(result))
+}
+```
+
+### 11. Serialization Best Practices
+
+```go
+// ✅ Choose the right serialization method
+// Normal scenarios - use Marshal
+data, err := fxjson.Marshal(obj)
+
+// Performance-sensitive scenarios - use FastMarshal  
+data := fxjson.FastMarshal(obj)
+
+// Large datasets - use batch or stream serialization
+results, err := fxjson.BatchMarshalStructs(objects)
+
+// ✅ Use appropriate options
+opts := fxjson.SerializeOptions{
+    Indent:     "  ",   // Pretty print for development
+    OmitEmpty:  true,   // Reduce output size
+    SortKeys:   true,   // Ensure consistency
+    EscapeHTML: true,   // Web safety
+}
+
+// ✅ Cache frequently used structures
+type CachedStruct struct {
+    cachedJSON []byte
+    dirty      bool
+}
+
+func (c *CachedStruct) MarshalJSON() ([]byte, error) {
+    if c.dirty || c.cachedJSON == nil {
+        var err error
+        c.cachedJSON, err = fxjson.Marshal(c)
+        if err != nil {
+            return nil, err
+        }
+        c.dirty = false
+    }
+    return c.cachedJSON, nil
+}
 ```
