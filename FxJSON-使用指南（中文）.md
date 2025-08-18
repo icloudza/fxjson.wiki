@@ -1,8 +1,19 @@
-<a name="中文"></a>
-# 🚀 FxJSON 完整指南（中文）
+# FxJSON Wiki - 完整文档
 
 ## 目录
-- [FxJSON 是什么？](#fxjson-是什么)
+
+1. [简介](#简介)
+2. [安装与设置](#安装与设置)
+3. [核心概念](#核心概念)
+4. [性能优化](#性能优化)
+5. [高级特性](#高级特性)
+6. [最佳实践](#最佳实践)
+7. [错误处理](#错误处理)
+8. [故障排除](#故障排除)
+9. [迁移指南](#迁移指南)
+10. [API参考](#api参考)
+
+## 简介
 - [快速入门](#快速入门)
 - [核心概念](#核心概念)
 - [基础操作](#基础操作)
@@ -1169,6 +1180,506 @@ for i := 0; i < items.Len(); i += batchSize {
 }
 ```
 
+## JSON序列化 - 结构体转JSON
+
+FxJSON 提供了强大的序列化功能，可以将 Go 结构体、切片、映射等数据类型高效地转换为 JSON。
+
+### 1. 基本序列化
+
+```go
+package main
+
+import (
+    "fmt"
+    "github.com/icloudza/fxjson"
+)
+
+// 定义用户结构体
+type User struct {
+    ID       int      `json:"id"`
+    Name     string   `json:"name"`
+    Email    string   `json:"email,omitempty"`
+    IsActive bool     `json:"is_active"`
+    Height   float64  `json:"height"`
+    Tags     []string `json:"tags,omitempty"`
+}
+
+func main() {
+    user := User{
+        ID:       123,
+        Name:     "张三",
+        Email:    "zhangsan@example.com",
+        IsActive: true,
+        Height:   175.5,
+        Tags:     []string{"开发者", "Go语言"},
+    }
+    
+    // 基本序列化
+    jsonBytes, err := fxjson.Marshal(user)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("压缩JSON:", string(jsonBytes))
+    
+    // 美化序列化（带缩进）
+    prettyJSON, err := fxjson.MarshalIndent(user, "", "  ")
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("美化JSON:\n", string(prettyJSON))
+    
+    // 直接序列化为字符串
+    jsonStr, err := fxjson.MarshalToString(user)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("JSON字符串:", jsonStr)
+}
+```
+
+**输出:**
+```json
+压缩JSON: {"id":123,"name":"张三","email":"zhangsan@example.com","is_active":true,"height":175.5,"tags":["开发者","Go语言"]}
+
+美化JSON:
+{
+  "id": 123,
+  "name": "张三", 
+  "email": "zhangsan@example.com",
+  "is_active": true,
+  "height": 175.5,
+  "tags": [
+    "开发者",
+    "Go语言"
+  ]
+}
+```
+
+### 2. 序列化选项配置
+
+```go
+// 自定义序列化选项
+opts := fxjson.SerializeOptions{
+    Indent:          "    ",  // 4空格缩进
+    EscapeHTML:      true,    // 转义HTML字符
+    SortKeys:        true,    // 按键排序
+    OmitEmpty:       true,    // 忽略空值
+    FloatPrecision:  2,       // 浮点数精度为2位小数
+    UseNumberString: false,   // 不使用字符串表示大数字
+}
+
+// 使用自定义选项序列化
+customJSON, err := fxjson.MarshalWithOptions(user, opts)
+if err != nil {
+    panic(err)
+}
+
+// 预设选项
+// 默认选项（压缩）
+defaultJSON, _ := fxjson.MarshalWithOptions(user, fxjson.DefaultSerializeOptions)
+
+// 美化选项（格式化）
+prettyJSON, _ := fxjson.MarshalWithOptions(user, fxjson.PrettySerializeOptions)
+```
+
+### 3. 高性能序列化
+
+```go
+// 超快序列化（零分配，无错误处理）
+fastJSON := fxjson.FastMarshal(user)
+fmt.Println("快速序列化:", string(fastJSON))
+
+// 专门针对结构体的快速序列化
+structJSON, err := fxjson.MarshalStruct(user)
+if err != nil {
+    panic(err)
+}
+
+// 超快结构体序列化（无错误检查）
+fastStructJSON := fxjson.MarshalStructFast(user)
+```
+
+### 4. 复杂结构体序列化
+
+```go
+// 复杂嵌套结构
+type Company struct {
+    ID          int64     `json:"id"`
+    Name        string    `json:"name"`
+    Employees   []User    `json:"employees"`
+    Founded     time.Time `json:"founded"`
+    IsPublic    bool      `json:"is_public"`
+    Revenue     float64   `json:"revenue,omitempty"`
+    Departments []string  `json:"departments,omitempty"`
+    Metadata    map[string]interface{} `json:"metadata,omitempty"`
+}
+
+type User struct {
+    ID       int      `json:"id"`
+    Name     string   `json:"name"`
+    Email    string   `json:"email,omitempty"`
+    IsActive bool     `json:"is_active"`
+    Address  *Address `json:"address,omitempty"`
+    Tags     []string `json:"tags,omitempty"`
+}
+
+type Address struct {
+    Street  string `json:"street"`
+    City    string `json:"city"`
+    Country string `json:"country"`
+    ZipCode string `json:"zip_code,omitempty"`
+}
+
+func main() {
+    company := Company{
+        ID:   1001,
+        Name: "科技有限公司",
+        Employees: []User{
+            {
+                ID:       1,
+                Name:     "张三",
+                Email:    "zhangsan@company.com",
+                IsActive: true,
+                Address: &Address{
+                    Street:  "中关村大街1号",
+                    City:    "北京",
+                    Country: "中国",
+                    ZipCode: "100000",
+                },
+                Tags: []string{"后端开发", "Go专家"},
+            },
+            {
+                ID:       2,
+                Name:     "李四",
+                Email:    "lisi@company.com",
+                IsActive: true,
+                Tags:     []string{"前端开发", "React专家"},
+            },
+        },
+        Founded:  time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+        IsPublic: false,
+        Revenue:  5000000.50,
+        Departments: []string{"工程部", "市场部", "人事部"},
+        Metadata: map[string]interface{}{
+            "industry": "软件开发",
+            "size":     "中型",
+            "locations": []string{"北京", "上海", "深圳"},
+        },
+    }
+    
+    // 序列化复杂结构
+    companyJSON, err := fxjson.MarshalIndent(company, "", "  ")
+    if err != nil {
+        panic(err)
+    }
+    
+    fmt.Println("公司信息JSON:")
+    fmt.Println(string(companyJSON))
+}
+```
+
+### 5. 批量序列化
+
+```go
+// 批量序列化多个对象
+users := []User{
+    {ID: 1, Name: "张三", Email: "zhang@example.com"},
+    {ID: 2, Name: "李四", Email: "li@example.com"},
+    {ID: 3, Name: "王五", Email: "wang@example.com"},
+}
+
+// 方法1：直接序列化切片
+usersJSON, err := fxjson.Marshal(users)
+if err != nil {
+    panic(err)
+}
+
+// 方法2：批量序列化为多个JSON字节数组
+jsonArrays, err := fxjson.BatchMarshalStructs([]interface{}{
+    users[0], users[1], users[2],
+})
+if err != nil {
+    panic(err)
+}
+
+for i, jsonBytes := range jsonArrays {
+    fmt.Printf("用户 %d: %s\n", i+1, string(jsonBytes))
+}
+
+// 方法3：并发批量序列化（适合大量数据）
+workerCount := 4 // 使用4个工作协程
+concurrentJSON, err := fxjson.BatchMarshalStructsConcurrent(
+    []interface{}{users[0], users[1], users[2]}, 
+    workerCount,
+)
+```
+
+### 6. 流式序列化
+
+```go
+import (
+    "bytes"
+    "github.com/icloudza/fxjson"
+)
+
+// 流式序列化大数据
+func streamMarshalExample() {
+    var buffer bytes.Buffer
+    
+    // 创建流式序列化器
+    marshaler := fxjson.NewStreamMarshaler(
+        func(data []byte) error {
+            _, err := buffer.Write(data)
+            return err
+        },
+        fxjson.PrettySerializeOptions,
+    )
+    
+    // 开始写入数组
+    marshaler.StartArray()
+    
+    // 逐个写入用户
+    users := []User{
+        {ID: 1, Name: "张三", Email: "zhang@example.com"},
+        {ID: 2, Name: "李四", Email: "li@example.com"},
+        {ID: 3, Name: "王五", Email: "wang@example.com"},
+    }
+    
+    for _, user := range users {
+        err := marshaler.WriteValue(user)
+        if err != nil {
+            panic(err)
+        }
+    }
+    
+    // 结束数组
+    marshaler.EndArray()
+    marshaler.Close()
+    
+    fmt.Println("流式序列化结果:")
+    fmt.Println(buffer.String())
+}
+
+// 流式序列化对象
+func streamObjectExample() {
+    var buffer bytes.Buffer
+    
+    marshaler := fxjson.NewStreamMarshaler(
+        func(data []byte) error {
+            _, err := buffer.Write(data)
+            return err
+        },
+        fxjson.DefaultSerializeOptions,
+    )
+    
+    // 开始写入对象
+    marshaler.StartObject()
+    
+    // 逐个写入字段
+    marshaler.WriteField("company", "科技公司")
+    marshaler.WriteField("employees", users)
+    marshaler.WriteField("founded", time.Now())
+    
+    // 结束对象
+    marshaler.EndObject()
+    marshaler.Close()
+    
+    fmt.Println("流式对象结果:")
+    fmt.Println(buffer.String())
+}
+```
+
+### 7. 特殊类型序列化
+
+```go
+import "time"
+
+// 时间序列化
+now := time.Now()
+
+// 标准时间格式
+timeJSON := fxjson.MarshalTime(now)
+fmt.Println("时间JSON:", string(timeJSON))
+
+// Unix时间戳
+unixJSON := fxjson.MarshalTimeUnix(now)
+fmt.Println("Unix时间戳:", string(unixJSON))
+
+// 持续时间
+duration := 5 * time.Minute
+durationJSON := fxjson.MarshalDuration(duration)
+fmt.Println("持续时间:", string(durationJSON))
+
+// 二进制数据（Base64编码）
+binaryData := []byte("Hello, 世界!")
+binaryJSON := fxjson.MarshalBinary(binaryData)
+fmt.Println("二进制数据:", string(binaryJSON))
+```
+
+### 8. 序列化性能优化
+
+```go
+// 性能对比示例
+type BenchmarkData struct {
+    ID    int64  `json:"id"`
+    Name  string `json:"name"`
+    Value string `json:"value"`
+}
+
+func performanceComparison() {
+    data := BenchmarkData{
+        ID:    12345,
+        Name:  "测试数据",
+        Value: "这是一个测试值",
+    }
+    
+    // 标准序列化
+    start := time.Now()
+    for i := 0; i < 10000; i++ {
+        _, _ = fxjson.Marshal(data)
+    }
+    standardTime := time.Since(start)
+    
+    // 快速序列化
+    start = time.Now()
+    for i := 0; i < 10000; i++ {
+        _ = fxjson.FastMarshal(data)
+    }
+    fastTime := time.Since(start)
+    
+    // 结构体专用序列化
+    start = time.Now()
+    for i := 0; i < 10000; i++ {
+        _ = fxjson.MarshalStructFast(data)
+    }
+    structTime := time.Since(start)
+    
+    fmt.Printf("标准序列化: %v\n", standardTime)
+    fmt.Printf("快速序列化: %v (快 %.1fx)\n", fastTime, 
+               float64(standardTime)/float64(fastTime))
+    fmt.Printf("结构体序列化: %v (快 %.1fx)\n", structTime,
+               float64(standardTime)/float64(structTime))
+}
+```
+
+### 9. 序列化选项详解
+
+```go
+// 完整的序列化选项示例
+func serializationOptions() {
+    type Product struct {
+        ID          int     `json:"id"`
+        Name        string  `json:"name"`
+        Price       float64 `json:"price"`
+        Description string  `json:"description,omitempty"`
+        HTML        string  `json:"html_content"`
+        Weight      float64 `json:"weight"`
+        Available   bool    `json:"available"`
+    }
+    
+    product := Product{
+        ID:          1,
+        Name:        "智能手机",
+        Price:       2999.99,
+        Description: "", // 空值
+        HTML:        "<p>这是<strong>产品</strong>描述</p>",
+        Weight:      0.185,
+        Available:   true,
+    }
+    
+    // 1. 压缩模式（默认）
+    compact, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:     "",    // 无缩进
+        EscapeHTML: false, // 不转义HTML
+        SortKeys:   false, // 不排序键
+        OmitEmpty:  false, // 不忽略空值
+    })
+    fmt.Println("压缩模式:", string(compact))
+    
+    // 2. 美化模式
+    pretty, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:     "  ",  // 2空格缩进
+        EscapeHTML: false, // 不转义HTML
+        SortKeys:   true,  // 按键排序
+        OmitEmpty:  true,  // 忽略空值
+    })
+    fmt.Println("美化模式:\n", string(pretty))
+    
+    // 3. 安全模式（适合Web输出）
+    safe, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        Indent:          "  ",
+        EscapeHTML:      true,  // 转义HTML字符
+        SortKeys:        true,
+        OmitEmpty:       true,
+        FloatPrecision:  2,     // 浮点数保留2位小数
+        UseNumberString: false,
+    })
+    fmt.Println("安全模式:\n", string(safe))
+    
+    // 4. 精确数值模式
+    precise, _ := fxjson.MarshalWithOptions(product, fxjson.SerializeOptions{
+        FloatPrecision:  4,    // 浮点数4位小数
+        UseNumberString: true, // 大数字用字符串表示
+    })
+    fmt.Println("精确模式:", string(precise))
+}
+```
+
+### 10. 错误处理和调试
+
+```go
+// 序列化错误处理
+func marshalWithErrorHandling() {
+    type ProblematicStruct struct {
+        Channel chan int `json:"channel"` // 不能序列化的类型
+        Func    func()   `json:"func"`    // 不能序列化的类型
+        Valid   string   `json:"valid"`
+    }
+    
+    data := ProblematicStruct{
+        Channel: make(chan int),
+        Func:    func() {},
+        Valid:   "这个字段可以序列化",
+    }
+    
+    // 尝试序列化
+    result, err := fxjson.Marshal(data)
+    if err != nil {
+        fmt.Printf("序列化错误: %v\n", err)
+        
+        // 使用FastMarshal作为后备（忽略错误）
+        safeResult := fxjson.FastMarshal(struct {
+            Valid string `json:"valid"`
+        }{
+            Valid: data.Valid,
+        })
+        fmt.Printf("安全序列化结果: %s\n", string(safeResult))
+    } else {
+        fmt.Printf("序列化成功: %s\n", string(result))
+    }
+}
+
+// 调试序列化过程
+func debugMarshaling() {
+    user := User{
+        ID:   123,
+        Name: "调试用户",
+    }
+    
+    // 启用调试模式
+    fxjson.EnableDebugMode()
+    defer fxjson.DisableDebugMode()
+    
+    // 序列化并观察调试信息
+    result, err := fxjson.Marshal(user)
+    if err != nil {
+        panic(err)
+    }
+    
+    fmt.Printf("调试序列化结果: %s\n", string(result))
+}
+```
+
 ## 最佳实践
 
 ### 1. 始终使用默认值
@@ -1237,4 +1748,44 @@ array.ArrayForEach(func(i int, item fxjson.Node) bool {
     // 处理
     return true
 })
+```
+
+### 6. 序列化最佳实践
+
+```go
+// ✅ 选择合适的序列化方法
+// 普通场景 - 使用 Marshal
+data, err := fxjson.Marshal(obj)
+
+// 性能敏感场景 - 使用 FastMarshal  
+data := fxjson.FastMarshal(obj)
+
+// 大量数据 - 使用批量或流式序列化
+results, err := fxjson.BatchMarshalStructs(objects)
+
+// ✅ 使用合适的选项
+opts := fxjson.SerializeOptions{
+    Indent:     "  ",   // 开发时美化
+    OmitEmpty:  true,   // 减少输出大小
+    SortKeys:   true,   // 确保一致性
+    EscapeHTML: true,   // Web安全
+}
+
+// ✅ 缓存频繁使用的结构
+type CachedStruct struct {
+    cachedJSON []byte
+    dirty      bool
+}
+
+func (c *CachedStruct) MarshalJSON() ([]byte, error) {
+    if c.dirty || c.cachedJSON == nil {
+        var err error
+        c.cachedJSON, err = fxjson.Marshal(c)
+        if err != nil {
+            return nil, err
+        }
+        c.dirty = false
+    }
+    return c.cachedJSON, nil
+}
 ```
