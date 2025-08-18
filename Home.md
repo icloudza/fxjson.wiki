@@ -17,8 +17,8 @@
   ## 文档导航
 
   ### 基础使用
-  - [FxJSON 使用指南 (中文)](FxJSON-use-guidelines)
-  - [FxJSON use guidelines (English)](FxJSON-use-guidelines-English)
+  - [FxJSON 使用指南 (中文)](https://github.com/icloudza/fxjson/wiki/FxJSON-%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97%EF%BC%88%E4%B8%AD%E6%96%87%EF%BC%89)
+  - [FxJSON use guidelines (English)](https://github.com/icloudza/fxjson/wiki/FxJSON-use-guidelines-(English))
 
   ### 快速开始
 
